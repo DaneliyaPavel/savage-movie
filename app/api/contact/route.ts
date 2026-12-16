@@ -12,6 +12,7 @@ import {
   sendTelegramMessage,
 } from '@/lib/integrations/telegram/client'
 import { buildAiCourseMail, parseAiCourseLead } from '@/lib/leads/ai-course'
+import { notifyByturn } from '@/lib/leads/byturn'
 import { mailtoHref } from '@/lib/leads/mailto'
 import { readJsonBody } from '@/lib/leads/read-json-body'
 import { logger } from '@/lib/utils/logger'
@@ -39,6 +40,7 @@ interface ContactFormBody {
   /** 'ai-course': предзапись с лендинга ai.savagemovie.ru, см. lib/leads/ai-course.ts */
   source?: unknown
   lead?: unknown
+  directRef?: unknown
 }
 
 interface ContactSubmission {
@@ -335,6 +337,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Ошибка отправки заявки' }, { status: 500 })
     }
 
+    if (aiLead.kind === 'ok' && 'leadId' in mail && typeof mail.leadId === 'string') {
+      await notifyByturn(body.directRef, mail.leadId, aiLead.lead.tier)
+    }
     return NextResponse.json({ success: true })
   } catch (error: unknown) {
     logger.error('Ошибка обработки заявки', error, { route: '/api/contact', method: 'POST' })

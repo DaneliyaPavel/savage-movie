@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto'
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
@@ -357,6 +358,49 @@ describe('POST /api/contact — SMTP и реле Telegram', () => {
         consent: { personalData: true, announcements: false, rev: '2026-10-01' },
       },
     }
+
+    it('после доставки передаёт только номер из письма, метку, тариф и время', async () => {
+      configureSmtp()
+      const send = vi
+        .fn()
+        .mockRejectedValueOnce(new Error())
+        .mockResolvedValue(new Response(null, { status: 204 }))
+      vi.stubGlobal('fetch', send)
+      vi.stubEnv('BYTURN_REGISTRATION_URL', 'https://fixture.test/v1/course-registration')
+      vi.stubEnv('BYTURN_REGISTRATION_KEY', 'a'.repeat(64))
+      try {
+        const { POST } = await loadRoute()
+        const submit = (directRef: string) => POST(makeRequest({ ...aiSubmission, directRef }))
+        await submit('bad')
+        expect(send).not.toHaveBeenCalled()
+        expect((await submit('b'.repeat(64))).status).toBe(200)
+        expect(send).toHaveBeenCalledTimes(2)
+        const opts = send.mock.calls[1][1]
+        expect(opts.body).toEqual(send.mock.calls[0][1].body)
+        const signature = createHmac('sha256', 'a'.repeat(64))
+          .update('registration-v1\n' + opts.body)
+          .digest('hex')
+        expect(opts.headers['x-byturn-signature']).toBe(signature)
+        const body = JSON.parse(opts.body)
+        expect(body).toEqual({
+          token: 'b'.repeat(64),
+          ref: expect.stringMatching(/^AI-/),
+          tier: 'advanced',
+          at: expect.any(Number),
+        })
+        expect(sendSmtpMail.mock.calls[1][0].text).toContain(body.ref)
+        expect(sendSmtpMail.mock.calls[1][0].text).not.toContain(body.token)
+        send.mockResolvedValue(new Response(null, { status: 503 }))
+        expect((await submit('c'.repeat(64))).status).toBe(200)
+        send.mockClear()
+        sendSmtpMail.mockRejectedValueOnce(new Error())
+        expect((await submit('d'.repeat(64))).status).toBe(500)
+        expect(send).not.toHaveBeenCalled()
+      } finally {
+        vi.unstubAllGlobals()
+        vi.unstubAllEnvs()
+      }
+    })
 
     it('отправляет письмо по шаблону предзаписи с текстовой версией', async () => {
       configureSmtp()
