@@ -120,9 +120,7 @@ describe('POST /api/contact', () => {
     vi.stubGlobal('fetch', fetchMock)
     const { POST } = await loadRoute()
 
-    const response = await POST(
-      makeRequest({ name: 'Иван', telegram: 'https://t.me/ivan_petrov' })
-    )
+    const response = await POST(makeRequest({ name: 'Иван', telegram: 'https://t.me/ivan_petrov' }))
 
     expect(response.status).toBe(200)
     const body = JSON.parse(fetchMock.mock.calls[0][1].body)
@@ -144,7 +142,10 @@ describe('POST /api/contact', () => {
     process.env.RESEND_API_KEY = 'test-key'
     process.env.TELEGRAM_BOT_TOKEN = 'token'
     process.env.TELEGRAM_CHAT_ID = '123'
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 401, text: async () => 'nope' }))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({ ok: false, status: 401, text: async () => 'nope' })
+    )
     const { POST } = await loadRoute()
 
     const response = await POST(makeRequest(validSubmission))
@@ -300,9 +301,7 @@ describe('POST /api/contact — SMTP и реле Telegram', () => {
 
     await POST(makeRequest(validSubmission))
 
-    expect(fetchMock.mock.calls[0][0]).toBe(
-      'https://tg-relay.example.com/botbot-token/sendMessage'
-    )
+    expect(fetchMock.mock.calls[0][0]).toBe('https://tg-relay.example.com/botbot-token/sendMessage')
     vi.unstubAllGlobals()
   })
 
@@ -316,9 +315,7 @@ describe('POST /api/contact — SMTP и реле Telegram', () => {
 
     await POST(makeRequest(validSubmission))
 
-    expect(fetchMock.mock.calls[0][0]).toBe(
-      'https://tg-relay.example.com/botbot-token/sendMessage'
-    )
+    expect(fetchMock.mock.calls[0][0]).toBe('https://tg-relay.example.com/botbot-token/sendMessage')
     vi.unstubAllGlobals()
   })
 
@@ -372,7 +369,10 @@ describe('POST /api/contact — SMTP и реле Telegram', () => {
         const { POST } = await loadRoute()
         const submit = (directRef: string) => POST(makeRequest({ ...aiSubmission, directRef }))
         await submit('bad')
-        expect(send).not.toHaveBeenCalled()
+        expect(send).toHaveBeenCalledTimes(2)
+        expect(JSON.parse(send.mock.calls[1][1].body).token).toBeUndefined()
+        send.mockClear()
+        send.mockRejectedValueOnce(new Error())
         expect((await submit('b'.repeat(64))).status).toBe(200)
         expect(send).toHaveBeenCalledTimes(2)
         const opts = send.mock.calls[1][1]
@@ -384,6 +384,8 @@ describe('POST /api/contact — SMTP и реле Telegram', () => {
         const body = JSON.parse(opts.body)
         expect(body).toEqual({
           token: 'b'.repeat(64),
+          name: expect.any(String),
+          notified: false,
           ref: expect.stringMatching(/^AI-/),
           tier: 'advanced',
           at: expect.any(Number),

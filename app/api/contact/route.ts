@@ -141,7 +141,9 @@ function buildEmailHtml(data: ContactSubmission): string {
   }
 
   if (data.projectType) {
-    rows.push(`<p><strong>Тип проекта:</strong> ${escapeHtml(projectTypeLabel(data.projectType))}</p>`)
+    rows.push(
+      `<p><strong>Тип проекта:</strong> ${escapeHtml(projectTypeLabel(data.projectType))}</p>`
+    )
   }
 
   if (data.budget !== null) {
@@ -154,7 +156,9 @@ function buildEmailHtml(data: ContactSubmission): string {
     )
   }
 
-  rows.push(`<p style="color:#888"><small>Отправлено: ${escapeHtml(formatSubmittedAt())}</small></p>`)
+  rows.push(
+    `<p style="color:#888"><small>Отправлено: ${escapeHtml(formatSubmittedAt())}</small></p>`
+  )
 
   return `<h2>Новая заявка с сайта</h2>${rows.join('')}`
 }
@@ -308,7 +312,17 @@ export async function POST(request: NextRequest) {
     if (isTelegramConfigured()) {
       deliveries.push({
         channel: 'telegram',
-        promise: sendTelegramMessage(buildTelegramMessage(submission)),
+        promise: sendTelegramMessage(
+          aiLead.kind === 'ok' && 'leadId' in mail
+            ? buildTelegramMessage(submission).replace('Новая заявка с сайта', 'Заявка на курс') +
+                '\nТариф · ' +
+                { basic: 'Базовый', advanced: 'Продвинутый', undecided: 'Тариф не выбран' }[
+                  aiLead.lead.tier
+                ] +
+                '\n№ ' +
+                mail.leadId
+            : buildTelegramMessage(submission)
+        ),
       })
     }
 
@@ -338,7 +352,14 @@ export async function POST(request: NextRequest) {
     }
 
     if (aiLead.kind === 'ok' && 'leadId' in mail && typeof mail.leadId === 'string') {
-      await notifyByturn(body.directRef, mail.leadId, aiLead.lead.tier)
+      await notifyByturn(
+        body.directRef,
+        mail.leadId,
+        aiLead.lead.tier,
+        submission.name,
+        submission.telegram,
+        deliveries.some((d, i) => d.channel === 'telegram' && results[i]?.status === 'fulfilled')
+      )
     }
     return NextResponse.json({ success: true })
   } catch (error: unknown) {

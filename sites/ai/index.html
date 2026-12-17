@@ -1071,7 +1071,17 @@ dialog.en[open] [data-i]{animation:rise .55s var(--ease-out) backwards;animation
 
   /* Метка живёт только в этой вкладке до успешной заявки. */
   var directRef = /^#bt=([A-Za-z0-9_-]{64})$/.exec(location.hash)
-  if (directRef) {
+  // Persist only for this tab. Expire stale links and clear on successful submission.
+  try {
+    var btKey='savage.ai.direct.v1'
+    if (directRef) sessionStorage.setItem(btKey,JSON.stringify({token:directRef[1],until:Date.now()+86400000}))
+    else if (!location.hash || location.hash==='#enroll') {
+      var saved=JSON.parse(sessionStorage.getItem(btKey)||'null')
+      if(saved && saved.until>Date.now() && /^[A-Za-z0-9_-]{64}$/.test(saved.token)) directRef=['',saved.token]
+      else sessionStorage.removeItem(btKey)
+    }
+  } catch (_) {}
+  if (directRef && location.hash.indexOf('#bt=')===0) {
     try { history.replaceState(history.state, '', location.pathname + location.search) } catch (_) {}
   }
 
@@ -1381,7 +1391,7 @@ dialog.en[open] [data-i]{animation:rise .55s var(--ease-out) backwards;animation
     }).then(function(r){
       return r.json().catch(function(){return {}}).then(function(j){return {ok:r.ok&&j&&j.success===true,status:r.status}})
     }).then(function(res){
-      if(res.ok){directRef=null;showDone(v.contact)}else showError(res.status)
+      if(res.ok){directRef=null;try{sessionStorage.removeItem(btKey)}catch(_){}showDone(v.contact)}else showError(res.status)
     }).catch(function(){
       showError(0)
     }).then(function(){
