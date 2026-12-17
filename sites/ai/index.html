@@ -958,9 +958,9 @@ dialog.en[open] [data-i]{animation:rise .55s var(--ease-out) backwards;animation
 
         <form class="en-form" id="en-form" novalidate>
           <div class="en-row" data-i="3" style="--i:3">
-            <label class="en-lbl" for="en-name">ФИО (отчество при наличии)</label>
+            <label class="en-lbl" for="en-name">ФИО кириллицей (отчество при наличии)</label>
             <input class="en-in" id="en-name" name="name" type="text" autocomplete="name" autocapitalize="words" maxlength="100" placeholder="Иванов Иван Иванович" aria-describedby="en-name-err" required>
-            <p class="en-err" id="en-name-err"></p>
+            <p class="en-err" id="en-name-err" aria-live="polite"></p>
           </div>
 
           <div class="en-row" data-i="4" style="--i:4">
@@ -1115,12 +1115,18 @@ dialog.en[open] [data-i]{animation:rise .55s var(--ease-out) backwards;animation
     /* как в Telegram: начинается с буквы, 5-32 знака, не оканчивается на «_» */
     return /^[A-Za-z][A-Za-z0-9_]{3,30}[A-Za-z0-9]$/.test(s)?'@'+s:''
   }
+  function cyrillicName(v){
+    return Array.from(v).every(function(c){
+      return /[ ’'‑-]/.test(c) || (/\p{Script=Cyrillic}/u.test(c) && /\p{L}/u.test(c))
+    })
+  }
   function fullName(v){
+    if(!cyrillicName(v)) return false
     return v.split(' ').length>=2 && v.split(' ').every(function(part){
       return /^\p{L}+(?:[’'‑-]\p{L}+)*$/u.test(part)
     })
   }
-  var nameError='Укажите фамилию, имя и отчество (если есть)'
+  var nameError='Укажите фамилию, имя и отчество (если есть) кириллицей'
 
   function setErr(el,box,msg){box.textContent=msg;el.setAttribute('aria-invalid','true')}
   function clrErr(el,box){box.textContent='';el.removeAttribute('aria-invalid')}
@@ -1143,7 +1149,23 @@ dialog.en[open] [data-i]{animation:rise .55s var(--ease-out) backwards;animation
   contactEl.addEventListener('input',function(){
     clrErr(contactEl,contactErr)
   })
-  nameEl.addEventListener('input',function(){clrErr(nameEl,nameErr)})
+  /* Не обрезаем смешанное ФИО при вставке — отклоняем вставку целиком. */
+  var lastNameValue=''
+  function checkNameInput(e){
+    if(e.isComposing) return
+    if(!cyrillicName(nameEl.value)){
+      var cursor=nameEl.selectionStart
+      var position=Math.max(0,cursor-nameEl.value.length+lastNameValue.length)
+      nameEl.value=lastNameValue
+      nameEl.setSelectionRange(position,position)
+      setErr(nameEl,nameErr,'Введите ФИО кириллицей')
+      return
+    }
+    lastNameValue=nameEl.value
+    clrErr(nameEl,nameErr)
+  }
+  nameEl.addEventListener('input',checkNameInput)
+  nameEl.addEventListener('compositionend',checkNameInput)
   consentEl.addEventListener('change',clrConsent)
   form.addEventListener('focusout',function(e){
     if(!tried||sending) return
@@ -1193,6 +1215,7 @@ dialog.en[open] [data-i]{animation:rise .55s var(--ease-out) backwards;animation
   /* ---------- открытие и закрытие окна ---------- */
   function resetToForm(){
     form.reset()
+    lastNameValue=''
     updatePrice()
     clrErr(nameEl,nameErr);clrErr(contactEl,contactErr);clrConsent()
     alertEl.hidden=true;statusEl.textContent='';tried=false
