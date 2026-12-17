@@ -12,6 +12,7 @@ import {
   sendTelegramMessage,
 } from '@/lib/integrations/telegram/client'
 import { buildAiCourseMail, parseAiCourseLead } from '@/lib/leads/ai-course'
+import { notifyByturn } from '@/lib/leads/byturn'
 import { mailtoHref } from '@/lib/leads/mailto'
 import { readJsonBody } from '@/lib/leads/read-json-body'
 import { logger } from '@/lib/utils/logger'
@@ -39,6 +40,7 @@ interface ContactFormBody {
   /** 'ai-course': предзапись с лендинга ai.savagemovie.ru, см. lib/leads/ai-course.ts */
   source?: unknown
   lead?: unknown
+  directRef?: unknown
 }
 
 interface ContactSubmission {
@@ -139,7 +141,9 @@ function buildEmailHtml(data: ContactSubmission): string {
   }
 
   if (data.projectType) {
-    rows.push(`<p><strong>Тип проекта:</strong> ${escapeHtml(projectTypeLabel(data.projectType))}</p>`)
+    rows.push(
+      `<p><strong>Тип проекта:</strong> ${escapeHtml(projectTypeLabel(data.projectType))}</p>`
+    )
   }
 
   if (data.budget !== null) {
@@ -152,7 +156,9 @@ function buildEmailHtml(data: ContactSubmission): string {
     )
   }
 
-  rows.push(`<p style="color:#888"><small>Отправлено: ${escapeHtml(formatSubmittedAt())}</small></p>`)
+  rows.push(
+    `<p style="color:#888"><small>Отправлено: ${escapeHtml(formatSubmittedAt())}</small></p>`
+  )
 
   return `<h2>Новая заявка с сайта</h2>${rows.join('')}`
 }
@@ -306,7 +312,17 @@ export async function POST(request: NextRequest) {
     if (isTelegramConfigured()) {
       deliveries.push({
         channel: 'telegram',
-        promise: sendTelegramMessage(buildTelegramMessage(submission)),
+        promise: sendTelegramMessage(
+          aiLead.kind === 'ok' && 'leadId' in mail
+            ? buildTelegramMessage(submission).replace('Новая заявка с сайта', 'Заявка на курс') +
+                '\nТариф · ' +
+                { basic: 'Базовый', advanced: 'Продвинутый', undecided: 'Тариф не выбран' }[
+                  aiLead.lead.tier
+                ] +
+                '\n№ ' +
+                mail.leadId
+            : buildTelegramMessage(submission)
+        ),
       })
     }
 
@@ -335,6 +351,16 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Ошибка отправки заявки' }, { status: 500 })
     }
 
+    if (aiLead.kind === 'ok' && 'leadId' in mail && typeof mail.leadId === 'string') {
+      await notifyByturn(
+        body.directRef,
+        mail.leadId,
+        aiLead.lead.tier,
+        submission.name,
+        submission.telegram,
+        deliveries.some((d, i) => d.channel === 'telegram' && results[i]?.status === 'fulfilled')
+      )
+    }
     return NextResponse.json({ success: true })
   } catch (error: unknown) {
     logger.error('Ошибка обработки заявки', error, { route: '/api/contact', method: 'POST' })
