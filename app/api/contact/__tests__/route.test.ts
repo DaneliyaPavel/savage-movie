@@ -394,7 +394,9 @@ Instagram · <code>@example.ig</code>
 
 <b>Согласия</b>
 Обработка данных · да
-Новости и анонсы · ${news ? 'да' : 'нет'}`)
+Новости и анонсы · ${news ? 'да' : 'нет'}
+
+<i>${day.split('-').reverse().join('.')} · 00:00 МСК</i>`)
       } finally {
         vi.unstubAllGlobals()
       }
