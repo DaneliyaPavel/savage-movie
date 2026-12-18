@@ -41,6 +41,7 @@ interface ContactFormBody {
   source?: unknown
   lead?: unknown
   directRef?: unknown
+  instagram?: unknown
 }
 
 interface ContactSubmission {
@@ -266,6 +267,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: aiLead.error }, { status: 400 })
     }
 
+    const centralized = process.env.BYTURN_COURSE_DELIVERY === 'on'
+    const instagram =
+      aiLead.kind === 'ok' && typeof body.instagram === 'string'
+        ? body.instagram.trim().toLowerCase().replace(/^@/, '')
+        : ''
+    if (instagram && !/^(?!\.)(?!.*\.\.)(?!.*\.$)[a-z0-9_.]{1,30}$/.test(instagram))
+      return NextResponse.json({ error: 'Проверьте Instagram' }, { status: 400 })
+    if (centralized && (aiLead.kind !== 'ok' || !submission.telegram))
+      return NextResponse.json({ error: 'Проверьте заявку и Telegram' }, { status: 400 })
     // Предзапись на AI-курс получает свой шаблон письма, остальные формы остаются как были
     const mail =
       aiLead.kind === 'ok'
@@ -274,6 +284,7 @@ export async function POST(request: NextRequest) {
             email: submission.email,
             phone: submission.phone,
             telegram: submission.telegram,
+            instagram: instagram || undefined,
           })
         : {
             subject: buildSubject(submission),
@@ -309,7 +320,27 @@ export async function POST(request: NextRequest) {
       })
     }
 
-    if (isTelegramConfigured()) {
+    if (
+      centralized &&
+      aiLead.kind === 'ok' &&
+      'leadId' in mail &&
+      typeof mail.leadId === 'string' &&
+      submission.telegram
+    ) {
+      const accepted = notifyByturn(
+        body.directRef,
+        mail.leadId,
+        aiLead.lead.tier,
+        submission.name,
+        submission.telegram,
+        false,
+        { telegram: submission.telegram, instagram: instagram || undefined }
+      ).then(ok => {
+        if (!ok) throw Error('course_delivery_failed')
+      })
+      deliveries.push({ channel: 'byturn', promise: accepted })
+    }
+    if (!centralized && isTelegramConfigured()) {
       deliveries.push({
         channel: 'telegram',
         promise: sendTelegramMessage(
@@ -351,7 +382,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Ошибка отправки заявки' }, { status: 500 })
     }
 
-    if (aiLead.kind === 'ok' && 'leadId' in mail && typeof mail.leadId === 'string') {
+    if (
+      !centralized &&
+      aiLead.kind === 'ok' &&
+      'leadId' in mail &&
+      typeof mail.leadId === 'string'
+    ) {
       await notifyByturn(
         body.directRef,
         mail.leadId,

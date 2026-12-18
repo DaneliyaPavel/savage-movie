@@ -28,6 +28,7 @@ export type AiCourseParse =
   | { kind: 'ok'; lead: AiCourseLead }
 
 export interface AiCourseContact {
+  instagram?: string
   name: string
   email: string | null
   phone: string | null
@@ -49,7 +50,7 @@ interface MailRow {
 
 const TIER_LABELS: Record<AiCourseTier, string> = {
   basic: 'Базовый (4 занятия)',
-  advanced: 'Продвинутый (6 занятий)',
+  advanced: 'Продвинутый (7 занятий)',
   undecided: 'Пока не выбран',
 }
 
@@ -87,7 +88,7 @@ const COLOR = {
   muted: '#7C766C',
 }
 const FONT = "-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
-const MONO = "ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"
+const MONO = 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace'
 
 const TELEGRAM_HANDLE_PATTERN = /^@?[a-zA-Z0-9_]{5,32}$/
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -248,6 +249,8 @@ function buildRows(
       href: `https://t.me/${telegramHandle(contact.telegram)}`,
     })
   }
+  if (contact.instagram)
+    rows.push({ label: 'Instagram (со слов клиента)', value: '@' + contact.instagram })
   if (contact.phone && phoneDigits(contact.phone).length >= 5) {
     rows.push({
       label: 'Телефон',
@@ -335,7 +338,11 @@ function buildHtml(
   }
   if (contact.phone && phoneDigits(contact.phone).length >= 5) {
     actions.push(
-      actionButton(`Позвонить ${contact.phone}`, `tel:+${phoneDigits(contact.phone)}`, lead.channel === 'phone')
+      actionButton(
+        `Позвонить ${contact.phone}`,
+        `tel:+${phoneDigits(contact.phone)}`,
+        lead.channel === 'phone'
+      )
     )
   }
   if (contact.email && LINK_EMAIL_PATTERN.test(contact.email)) {
@@ -372,7 +379,9 @@ function buildHtml(
     ? 'Кнопка «Ответить» в почтовом клиенте напишет клиенту на указанный email.'
     : 'Клиент не оставил email: «Ответить» уйдёт на общий ящик, связывайтесь через кнопки выше.'
 
-  const preheader = escapeHtml(`${contact.name} · ${contactSummary(contact)} · ${TIER_SHORT[lead.tier]}`)
+  const preheader = escapeHtml(
+    `${contact.name} · ${contactSummary(contact)} · ${TIER_SHORT[lead.tier]}`
+  )
 
   return `<!doctype html>
 <html lang="ru">
