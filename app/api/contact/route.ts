@@ -11,7 +11,12 @@ import {
   isTelegramConfigured,
   sendTelegramMessage,
 } from '@/lib/integrations/telegram/client'
-import { buildAiCourseMail, parseAiCourseLead } from '@/lib/leads/ai-course'
+import {
+  buildAiCourseMail,
+  parseAiCourseLead,
+  isEarly,
+  type AiCourseLead,
+} from '@/lib/leads/ai-course'
 import { notifyByturn } from '@/lib/leads/byturn'
 import { mailtoHref } from '@/lib/leads/mailto'
 import { readJsonBody } from '@/lib/leads/read-json-body'
@@ -162,6 +167,35 @@ function buildEmailHtml(data: ContactSubmission): string {
   )
 
   return `<h2>Новая заявка с сайта</h2>${rows.join('')}`
+}
+
+function courseCard(
+  data: ContactSubmission,
+  lead: AiCourseLead,
+  instagram: string,
+  receivedAt: Date
+) {
+  const nick = (s: string | null) =>
+    s ? '<code>@' + escapeTelegram(s.replace(/^@/, '')) + '</code>' : 'не указан'
+  const name = data.name
+    .replace(/[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069]/gu, ' ')
+    .replace(/\s+/gu, ' ')
+    .trim()
+  return [
+    isEarly(receivedAt) ? '<b>📝 Предзапись на курс</b>' : '<b>📚 Запись на курс</b>',
+    '',
+    '<b>' + escapeTelegram(name) + '</b>',
+    { basic: 'Тариф · Базовый', advanced: 'Тариф · Продвинутый', undecided: 'Тариф не выбран' }[
+      lead.tier
+    ],
+    '',
+    'Telegram · ' + nick(data.telegram),
+    'Instagram · ' + nick(instagram),
+    '',
+    '<b>Согласия</b>',
+    'Обработка данных · да',
+    'Новости и анонсы · ' + (lead.announcements ? 'да' : 'нет'),
+  ].join('\n')
 }
 
 function buildTelegramMessage(data: ContactSubmission): string {
@@ -350,7 +384,11 @@ export async function POST(request: NextRequest) {
         submission.name,
         submission.telegram,
         false,
-        { telegram: submission.telegram, instagram: instagram || undefined }
+        {
+          telegram: submission.telegram,
+          instagram: instagram || undefined,
+          consent: { personalData: true, announcements: aiLead.lead.announcements },
+        }
       ).then(ok => {
         if (!ok) throw Error('course_delivery_failed')
       })
@@ -361,13 +399,7 @@ export async function POST(request: NextRequest) {
         channel: 'telegram',
         promise: sendTelegramMessage(
           aiLead.kind === 'ok' && 'leadId' in mail
-            ? buildTelegramMessage(submission).replace('Новая заявка с сайта', 'Заявка на курс') +
-                '\nТариф · ' +
-                { basic: 'Базовый', advanced: 'Продвинутый', undecided: 'Тариф не выбран' }[
-                  aiLead.lead.tier
-                ] +
-                '\n№ ' +
-                mail.leadId
+            ? courseCard(submission, aiLead.lead, instagram, receivedAt)
             : buildTelegramMessage(submission)
         ),
       })
@@ -410,7 +442,8 @@ export async function POST(request: NextRequest) {
         aiLead.lead.tier,
         submission.name,
         submission.telegram,
-        deliveries.some((d, i) => d.channel === 'telegram' && results[i]?.status === 'fulfilled')
+        deliveries.some((d, i) => d.channel === 'telegram' && results[i]?.status === 'fulfilled'),
+        { consent: { personalData: true, announcements: aiLead.lead.announcements } }
       )
     }
     return NextResponse.json({ success: true })

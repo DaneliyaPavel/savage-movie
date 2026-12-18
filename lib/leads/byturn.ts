@@ -11,7 +11,11 @@ export async function notifyByturn(
   name: string,
   telegram: string | null,
   notified: boolean,
-  contacts?: { telegram: string; instagram?: string }
+  contacts?: {
+    telegram?: string
+    instagram?: string
+    consent: { personalData: true; announcements: boolean }
+  }
 ) {
   const key = process.env.BYTURN_REGISTRATION_KEY
   const endpoint = process.env.BYTURN_REGISTRATION_URL

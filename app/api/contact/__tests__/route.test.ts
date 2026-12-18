@@ -364,6 +364,43 @@ describe('POST /api/contact — SMTP и реле Telegram', () => {
     }
 
     it.each([
+      ['2026-12-24', '📝 Предзапись', false],
+      ['2026-12-25', '📚 Запись', true],
+    ] as const)('краткая карточка Telegram %s', async (day, stage, news) => {
+      configureSmtp()
+      vi.setSystemTime(new Date(day + 'T00:00:00+03:00'))
+      vi.stubEnv('TELEGRAM_CHAT_ID', 'group')
+      vi.stubEnv('TELEGRAM_BOT_TOKEN', 'fixture')
+      const send = vi.fn().mockResolvedValue({ ok: true })
+      vi.stubGlobal('fetch', send)
+      try {
+        const { POST } = await loadRoute()
+        const response = await POST(
+          makeRequest({
+            ...aiSubmission,
+            telegram: '@example_bot',
+            instagram: '@Example.ig',
+            lead: { ...aiSubmission.lead, consent: { personalData: true, announcements: news } },
+          })
+        )
+        expect(response.status).toBe(200)
+        expect(JSON.parse(send.mock.calls[0][1].body).text).toBe(`<b>${stage} на курс</b>
+
+<b>Анна Тестова</b>
+Тариф · Продвинутый
+
+Telegram · <code>@example_bot</code>
+Instagram · <code>@example.ig</code>
+
+<b>Согласия</b>
+Обработка данных · да
+Новости и анонсы · ${news ? 'да' : 'нет'}`)
+      } finally {
+        vi.unstubAllGlobals()
+      }
+    })
+
+    it.each([
       ['2026-12-24T23:59:59.999+03:00', 'ПРЕДЗАПИСЬ', '261224-2359'],
       ['2026-12-25T00:00:00+03:00', 'ЗАПИСЬ', '261225-0000'],
       ['2027-01-15T23:59:59.999+03:00', 'ЗАПИСЬ', '270115-2359'],
@@ -421,6 +458,7 @@ describe('POST /api/contact — SMTP и реле Telegram', () => {
         expect(JSON.parse(send.mock.calls[0][1].body)).toMatchObject({
           telegram: '@example_bot',
           instagram: 'example.ig',
+          consent: { personalData: true, announcements: false },
           notified: false,
         })
         expect(sendSmtpMail.mock.calls[0][0].text).toContain('@example.ig')
@@ -457,6 +495,7 @@ describe('POST /api/contact — SMTP и реле Telegram', () => {
         const body = JSON.parse(opts.body)
         expect(body).toEqual({
           token: 'b'.repeat(64),
+          consent: { personalData: true, announcements: false },
           name: expect.any(String),
           notified: false,
           ref: expect.stringMatching(/^AI-/),

@@ -285,7 +285,7 @@ function buildRows(
   return rows
 }
 
-function isEarly(at: Date) {
+export function isEarly(at: Date) {
   return at.getTime() < Date.parse('2026-12-25T00:00:00+03:00')
 }
 function buildSubject(name: string, at: Date): string {
