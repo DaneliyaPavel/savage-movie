@@ -285,19 +285,23 @@ function buildRows(
   return rows
 }
 
-/** Тема письма: «ПРЕДЗАПИСЬ НА КУРС - Имя». Фиксированное начало удобно для правила в почте. */
-function buildSubject(name: string): string {
-  return `ПРЕДЗАПИСЬ НА КУРС - ${name}`.replace(/[\r\n]/g, ' ').trim()
+function isEarly(at: Date) {
+  return at.getTime() < Date.parse('2026-12-25T00:00:00+03:00')
+}
+function buildSubject(name: string, at: Date): string {
+  return `${isEarly(at) ? 'ПРЕДЗАПИСЬ' : 'ЗАПИСЬ'} НА КУРС - ${name}`.replace(/[\r\n]/g, ' ').trim()
 }
 
 function contactSummary(contact: AiCourseContact): string {
   return contact.telegram || contact.phone || contact.email || ''
 }
 
-function buildText(rows: MailRow[], contact: AiCourseContact): string {
+function buildText(rows: MailRow[], contact: AiCourseContact, at: Date): string {
   const lines = rows.map(row => `${row.label}: ${row.value}`)
   return [
-    'НОВАЯ ПРЕДЗАПИСЬ НА СЛЕДУЮЩИЙ ПОТОК · обучение AI-контенту',
+    isEarly(at)
+      ? 'НОВАЯ ПРЕДЗАПИСЬ НА СЛЕДУЮЩИЙ ПОТОК · обучение AI-контенту'
+      : 'НОВАЯ ЗАПИСЬ НА КУРС · обучение AI-контенту',
     `(${contact.name}, ${contactSummary(contact)})`,
     '',
     ...lines,
@@ -324,6 +328,7 @@ function buildHtml(
   rows: MailRow[],
   receivedAt: Date
 ): string {
+  const label = isEarly(receivedAt) ? 'Предзапись' : 'Запись'
   const name = escapeHtml(contact.name)
 
   const actions: string[] = []
@@ -349,7 +354,7 @@ function buildHtml(
     actions.push(
       actionButton(
         'Написать на почту',
-        `mailto:${contact.email}?subject=${encodeURIComponent('Предзапись на следующий поток')}`,
+        `mailto:${contact.email}?subject=${encodeURIComponent(label + ' на курс')}`,
         lead.channel === 'email'
       )
     )
@@ -385,7 +390,7 @@ function buildHtml(
 
   return `<!doctype html>
 <html lang="ru">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Предзапись на следующий поток</title></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${label} на курс</title></head>
 <body style="margin:0;padding:0;background:${COLOR.page};">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${preheader}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${COLOR.page};">
@@ -394,7 +399,7 @@ function buildHtml(
 <tr><td style="background:${COLOR.ink};padding:20px 28px;font-family:${FONT};">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
 <td style="font-family:${FONT};font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:${COLOR.bone};">Savage Movie · <b>Mari Seven</b></td>
-<td align="right" style="font-family:${FONT};font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:${COLOR.ember};">Предзапись</td>
+<td align="right" style="font-family:${FONT};font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:${COLOR.ember};">${label}</td>
 </tr></table>
 </td></tr>
 <tr><td style="height:3px;line-height:3px;font-size:0;background:${COLOR.ember};">&nbsp;</td></tr>
@@ -433,9 +438,9 @@ export function buildAiCourseMail(
   const leadId = makeLeadId(receivedAt, random)
   const rows = buildRows(lead, contact, leadId, receivedAt)
   return {
-    subject: buildSubject(contact.name),
+    subject: buildSubject(contact.name, receivedAt),
     html: buildHtml(lead, contact, rows, receivedAt),
-    text: buildText(rows, contact),
+    text: buildText(rows, contact, receivedAt),
     leadId,
   }
 }

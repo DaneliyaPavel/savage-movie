@@ -220,6 +220,18 @@ export async function POST(request: NextRequest) {
     const body = parsed.body as ContactFormBody
     const { name, email, phone, telegram, company, message, budget, projectType } = body
 
+    // One server timestamp governs acceptance, email and the registration number.
+    const receivedAt = new Date()
+    if (
+      body.source === 'ai-course' &&
+      receivedAt.getTime() >= Date.parse('2027-01-16T00:00:00+03:00')
+    ) {
+      return NextResponse.json(
+        { error: 'Запись в январскую группу закрыта', code: 'enrollment_closed' },
+        { status: 410, headers: { 'Cache-Control': 'no-store' } }
+      )
+    }
+
     const sanitizedName = sanitizeString(name, 100)
     const sanitizedPhone = sanitizeString(phone, 20)
     const sanitizedTelegram = normalizeTelegramHandle(telegram)
@@ -279,13 +291,17 @@ export async function POST(request: NextRequest) {
     // Предзапись на AI-курс получает свой шаблон письма, остальные формы остаются как были
     const mail =
       aiLead.kind === 'ok'
-        ? buildAiCourseMail(aiLead.lead, {
-            name: submission.name,
-            email: submission.email,
-            phone: submission.phone,
-            telegram: submission.telegram,
-            instagram: instagram || undefined,
-          })
+        ? buildAiCourseMail(
+            aiLead.lead,
+            {
+              name: submission.name,
+              email: submission.email,
+              phone: submission.phone,
+              telegram: submission.telegram,
+              instagram: instagram || undefined,
+            },
+            receivedAt
+          )
         : {
             subject: buildSubject(submission),
             html: buildEmailHtml(submission),
