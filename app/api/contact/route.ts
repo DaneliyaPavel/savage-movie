@@ -13,6 +13,7 @@ import {
 } from '@/lib/integrations/telegram/client'
 import {
   buildAiCourseMail,
+  courseCardTime,
   parseAiCourseLead,
   isEarly,
   type AiCourseLead,
@@ -195,6 +196,8 @@ function courseCard(
     '<b>Согласия</b>',
     'Обработка данных · да',
     'Новости и анонсы · ' + (lead.announcements ? 'да' : 'нет'),
+    '',
+    `<i>${courseCardTime(receivedAt)}</i>`,
   ].join('\n')
 }
 
