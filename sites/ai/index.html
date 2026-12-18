@@ -237,27 +237,44 @@ section{position:relative}
 .vgrid h4{margin:0;font-size:15px;font-weight:500;letter-spacing:.01em}
 
 /* ---------- program ---------- */
-.legend{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:26px}
-.pill{
-  font-size:11px;letter-spacing:.14em;text-transform:uppercase;
-  padding:6px 11px;border:1px solid var(--line);color:var(--ash);
+#program{background:var(--carbon)}
+.course-link{display:inline-flex;gap:12px;align-items:center;color:var(--bone);text-decoration:none;
+  font-size:14px;border-bottom:1px solid var(--ash-dim);padding-block:6px}
+.course-link span,.course-link:hover{color:var(--ember-text)}
+.hero .course-link{margin-top:14px}
+#program .course-link{margin-top:26px}
+#program .lede{text-wrap:pretty}
+.mods + .mods{margin-top:clamp(32px,5vw,54px)}
+.mods .eyebrow{display:flex;align-items:baseline;gap:12px;letter-spacing:.14em;
+  padding-bottom:12px;border-bottom:1px solid var(--line);color:#C9C2B8}
+.mods .eyebrow span{font-family:'Unbounded',sans-serif;font-weight:300;letter-spacing:.04em}
+.mods.advanced .eyebrow{color:var(--ember-text);border-color:var(--ember)}
+.mod{border-bottom:1px solid var(--line);scroll-margin-bottom:90px}
+.mod summary{display:grid;grid-template-columns:30px 1fr 30px;gap:12px;align-items:start;
+  list-style:none;cursor:pointer;padding:20px 0;scroll-margin-bottom:90px}
+.mod summary::-webkit-details-marker{display:none}
+.mod summary:focus-visible{outline:2px solid var(--ember-text);outline-offset:2px}
+.mod .idx{font-family:'Unbounded',sans-serif;font-weight:300;font-size:12px;color:#B5AEA4;padding-top:2px}
+.mod .ttl{display:grid;gap:7px;align-items:center;text-wrap:pretty}
+.mod .h3{line-height:1.3;text-wrap:balance}
+.mod .result{font-size:15px;line-height:1.45;color:#C9C2B8;font-weight:300}
+.mod .plus{color:#B5AEA4;font-size:22px;text-align:center;justify-self:center;width:14px;height:16px;line-height:16px;transition:transform .25s ease}
+.mod[open] .plus{transform:rotate(45deg)}
+.mod[open] .plus,.mod[open] .idx,.mod summary:hover .plus{color:var(--ember-text)}
+.lesson{margin:6px 42px 24px 42px;display:grid;gap:14px;font-size:15px;color:#C9C2B8;font-weight:300;text-wrap:pretty}
+.lesson .tools{font-size:14px;color:#B5AEA4}
+.lesson .tools b{display:block;margin-bottom:3px;font-weight:500;color:var(--bone)}
+@media (min-width:920px){
+  .mod summary{align-items:center;padding:23px 0}
+  .mod .ttl,.lesson{grid-template-columns:1fr 1fr;gap:40px}
+  .mod .idx{padding-top:0}
 }
-.pill.b{border-color:#3A3A44;color:#B5AEA4}
-.pill.p{border-color:var(--ember);color:var(--ember)}
-.mods{border-top:1px solid var(--line)}
-details.mod{border-bottom:1px solid var(--line)}
-details.mod summary{
-  list-style:none;cursor:pointer;padding:20px 0;display:flex;gap:16px;align-items:flex-start;
+@media (max-width:540px){
+  #program .sec-head{flex-direction:column;gap:10px}
+  .mod summary{grid-template-columns:23px 1fr 30px;gap:8px;padding:17px 0}
+  .lesson{margin-inline:31px 0}
+  .mods .eyebrow{font-size:10px;letter-spacing:.1em}
 }
-details.mod summary::-webkit-details-marker{display:none}
-.mod .idx{font-family:'Unbounded',sans-serif;font-weight:300;font-size:12px;color:var(--ash-dim);padding-top:4px;min-width:26px}
-.mod .ttl{flex:1;display:flex;flex-direction:column;gap:9px}
-.mod .badges{display:flex;gap:6px;flex-wrap:wrap}
-.mod .plus{color:var(--ash);font-size:20px;line-height:1;transition:transform .25s ease;padding-top:2px}
-details.mod[open] .plus{transform:rotate(45deg);color:var(--ember)}
-.mod ul{margin:0 0 22px;padding:0 0 0 42px;list-style:none;display:flex;flex-direction:column;gap:7px}
-.mod ul li{font-size:15px;color:#ADA69C;font-weight:300;position:relative;padding-left:16px}
-.mod ul li::before{content:"—";position:absolute;left:0;color:var(--ash-dim)}
 @media (prefers-reduced-motion:reduce){.mod .plus{transition:none}}
 
 /* ---------- how ---------- */
@@ -309,6 +326,7 @@ details.mod[open] .plus{transform:rotate(45deg);color:var(--ember)}
 .quotes cite{font-style:normal;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ash-dim)}
 
 /* ---------- pricing ---------- */
+@media (max-width:460px),(min-width:760px) and (max-width:990px){.tiers .tier .top{flex-direction:column;gap:14px}}
 .tiers{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 .tier{border:1px solid var(--line);padding:clamp(24px,3.4vw,36px);display:flex;flex-direction:column;gap:20px;background:var(--ink)}
 .tier.hi{border-color:var(--ember);background:linear-gradient(180deg,rgba(226,64,44,.06),transparent 55%)}
@@ -318,7 +336,7 @@ details.mod[open] .plus{transform:rotate(45deg);color:var(--ember)}
 .tier ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
 .tier ul li{font-size:15px;font-weight:300;color:#B5AEA4;padding-left:18px;position:relative}
 .tier ul li::before{content:"";position:absolute;left:0;top:9px;width:7px;height:1px;background:var(--ash-dim)}
-.tier .res{border-top:1px solid var(--line);padding-top:16px;font-size:14px;color:#C3BCB2;font-weight:300}
+.tier .res{margin-top:auto;border-top:1px solid var(--line);padding-top:16px;font-size:14px;color:#C3BCB2;font-weight:300}
 .pay{display:grid;grid-template-columns:1fr;gap:1px;background:var(--line);border:1px solid var(--line);margin-top:14px}
 .pay > div{background:var(--ink);padding:20px;display:flex;flex-direction:column;gap:7px}
 .pay h4{margin:0;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--ash)}
@@ -463,7 +481,7 @@ button.btn{font-family:inherit;line-height:1.2;cursor:pointer;-webkit-appearance
 
 /* карточки тарифов */
 .price-open{color:var(--ember-text)}
-.tier-cta{margin-top:auto;display:flex}
+.tier-cta{display:flex}
 .tier-cta .btn{flex:1}
 
 /* ---------- окно записи ---------- */
@@ -702,6 +720,7 @@ dialog.en[open] [data-i]{animation:rise .55s var(--ease-out) backwards;animation
     <div class="hero-meta">
       <span>4 или 7 занятий</span><span>онлайн, в группе</span><span>личный разбор заданий</span>
     </div>
+    <a class="course-link" href="#program">Смотреть программу <span aria-hidden="true">↓</span></a>
   </div></div>
 </div>
 
@@ -773,35 +792,106 @@ dialog.en[open] [data-i]{animation:rise .55s var(--ease-out) backwards;animation
   </div>
   <div class="vgrid">
     <div><div class="k">01</div><h4>Кадр, а не генерация</h4><p>Свет, ракурс, фактура и композиция разбираются как на реальной съёмке. Отсюда «продакшн» вместо «нейросети».</p></div>
-    <div><div class="k">02</div><h4>Консистентность</h4><p>Один персонаж, один стиль, одна серия. Самое сложное в AI — повторяемость, и это отдельный блок.</p></div>
-    <div><div class="k">03</div><h4>Готовые пайплайны</h4><p>Промпты, схемы и рабочие связки инструментов выдаются в материалах. Не нужно собирать их по обрывкам.</p></div>
-    <div><div class="k">04</div><h4>Каждый шаг — часть проекта</h4><p>Вы не изучаете инструменты по очереди. К финалу собирается один цельный ролик.</p></div>
-    <div><div class="k">05</div><h4>Домашку смотрит Мария</h4><p>Ваши работы разбирает автор курса лично — не куратор и не общий разбор в записи. Обратная связь по каждому заданию.</p></div>
-    <div><div class="k">06</div><h4>Без скрытых расходов</h4><p>Бюджет на платформы считаем на первом же занятии — около 1000–4000 ₽ в зависимости от объёма. Никаких сюрпризов в середине курса.</p></div>
+    <div><div class="k">02</div><h4>Один герой в разных кадрах</h4><p>Меняем план, свет и ракурс. Учимся сохранять черты лица, одежду и детали от кадра к кадру.</p></div>
+    <div><div class="k">03</div><h4>Как выбрать инструменты</h4><p>Проверяем один промпт в разных моделях. Для своего проекта вы подберёте связку из 3–4 сервисов.</p></div>
+    <div><div class="k">04</div><h4>Каждый шаг — часть проекта</h4><p>Из первых кадров вы соберёте раскадровку, зададите движение камеры и смонтируете ролик под музыку.</p></div>
+    <div><div class="k">05</div><h4>Личная обратная связь</h4><p>Мария разбирает каждое домашнее задание и показывает, что изменить в следующей версии.</p></div>
+    <div><div class="k">06</div><h4>Бюджет на генерации</h4><p>На первом занятии сверим тарифы платформ. Заложите на них ещё около 1 000–4 000 ₽ в зависимости от объёма работы.</p></div>
   </div>
 </div></section>
 
-<section class="sec" style="background:var(--carbon)"><div class="wrap">
+<section class="sec" id="program" aria-labelledby="program-title"><div class="wrap">
   <div class="sec-head">
     <div class="frame">КАДР 04</div>
     <div class="t">
-      <h2 class="display h2">Программа</h2>
-      <p class="lede col">Шесть модулей и итоговый групповой созвон. Первые четыре модуля входят в оба тарифа, пятый, шестой и созвон — только в продвинутый.</p>
+      <h2 class="display h2" id="program-title">Программа <span class="it">курса</span></h2>
+      <p class="lede col">За четыре занятия вы создадите героя и соберёте первый AI-ролик. На продвинутом курсе озвучите историю, соедините AI со своей съёмкой и оформите кейс для клиентов.</p>
     </div>
   </div>
-  <div class="legend">
-    <span class="pill b">Базовый — модули 01–04</span>
-    <span class="pill p">Продвинутый — модули 01–06 + итоговый созвон</span>
-  </div>
   <div class="mods">
-    <details class="mod" open><summary><div class="idx">01</div><div class="ttl"><h3 class="h3">Знакомство с AI</h3></div><div class="plus" aria-hidden="true">+</div></summary><ul><li>организуем доступ и оплату платформ — около 1000–4000 ₽ в зависимости от объёма</li><li>обзор платформ для генерации изображений и видео</li><li>где каждый инструмент ломается: ограничения и типовые ошибки</li><li>подготовка мудборда и исходников под конкретный проект</li></ul></details>
-    <details class="mod"><summary><div class="idx">02</div><div class="ttl"><h3 class="h3">AI-изображения под видео</h3></div><div class="plus" aria-hidden="true">+</div></summary><ul><li>формирование промптов, которые дают предсказуемый результат</li><li>стиль, персонаж, консистентность между кадрами</li><li>подготовка изображений к анимации</li><li>создание аватаров</li><li>интеграция реальных продуктов в кадр</li></ul></details>
-    <details class="mod"><summary><div class="idx">03</div><div class="ttl"><h3 class="h3">AI-видео и анимация</h3></div><div class="plus" aria-hidden="true">+</div></summary><ul><li>оживление статичных кадров</li><li>базовая работа с движением</li><li>сборка коротких сцен</li></ul></details>
-    <details class="mod"><summary><div class="idx">04</div><div class="ttl"><h3 class="h3">Эффекты и сборка ролика</h3></div><div class="plus" aria-hidden="true">+</div></summary><ul><li>фишки и плагины, ускоряющие работу</li><li>монтаж AI-видео и сборка финального ролика</li></ul></details>
-    <details class="mod"><summary><div class="idx">05</div><div class="ttl"><h3 class="h3">AI + классическая съёмка</h3><div class="badges"><span class="pill p">Только продвинутый</span></div></div><div class="plus" aria-hidden="true">+</div></summary><ul><li>интеграция AI-кадров с реальным материалом</li><li>совмещение AI и обычного монтажа</li><li>Motion Control: управление движением вместо случайности</li></ul></details>
-    <details class="mod"><summary><div class="idx">06</div><div class="ttl"><h3 class="h3">Ноды и автоматизация</h3><div class="badges"><span class="pill p">Только продвинутый</span></div></div><div class="plus" aria-hidden="true">+</div></summary><ul><li>сложный AI-видеоролик из нескольких сцен</li><li>автоматизация процессов создания контента</li></ul></details>
-    <details class="mod"><summary><div class="idx">+1</div><div class="ttl"><h3 class="h3">Итоговый групповой созвон</h3><div class="badges"><span class="pill p">Только продвинутый</span></div></div><div class="plus" aria-hidden="true">+</div></summary><ul><li>как продвигать себя как AI-креатора и брать заказы</li><li>ваши цели и задачи: что хотите делать с AI дальше</li><li>обсуждение проектов участников группы</li></ul></details>
+    <h3 class="eyebrow"><span>01–04</span> Базовый и продвинутый</h3>
+    <details class="mod">
+      <summary>
+        <span class="idx">01</span>
+        <span class="ttl"><span class="h3">Идея и персонаж</span><span class="result">Карточка героя и первые 2–3 кадра</span></span>
+        <span class="plus" aria-hidden="true">+</span>
+      </summary>
+      <div class="lesson">
+        <p>Придумаем героя и подберём референсы. Сравним, как разные модели передают лицо и фактуру кожи. Соберём портреты с разных ракурсов и разберём, как создать аватар по своим фото.</p>
+        <p class="tools"><b>Инструменты</b>Claude или ChatGPT для идеи и промптов, Soul 2.0 и Nano Banana Pro для портретов.</p>
+      </div>
+    </details>
+    <details class="mod">
+      <summary>
+        <span class="idx">02</span>
+        <span class="ttl"><span class="h3">Серия кадров</span><span class="result">5–6 кадров с одним героем в едином стиле</span></span>
+        <span class="plus" aria-hidden="true">+</span>
+      </summary>
+      <div class="lesson">
+        <p>Выберем главный кадр серии. Перенесём одежду и аксессуары с референса. Сменим фон, крупность и свет так, чтобы герой оставался узнаваемым во всей серии.</p>
+        <p class="tools"><b>Инструменты</b>Nano Banana Pro, Soul 2.0. Для повышения разрешения — Topaz или Magnific.</p>
+      </div>
+    </details>
+    <details class="mod">
+      <summary>
+        <span class="idx">03</span>
+        <span class="ttl"><span class="h3">Предметы и локации</span><span class="result">Первый и последний кадры каждой сцены с продуктом</span></span>
+        <span class="plus" aria-hidden="true">+</span>
+      </summary>
+      <div class="lesson">
+        <p>Впишем реальный продукт в сцену с учётом масштаба, материала и света. Соберём общий план из нескольких изображений и подготовим сцены к анимации.</p>
+        <p class="tools"><b>Инструменты</b>Nano Banana Pro и Higgsfield Edit для объединения снимков и правки деталей.</p>
+      </div>
+    </details>
+    <details class="mod">
+      <summary>
+        <span class="idx">04</span>
+        <span class="ttl"><span class="h3">Анимация и видео</span><span class="result">Ролик по своей раскадровке · 15–60&nbsp;секунд</span></span>
+        <span class="plus" aria-hidden="true">+</span>
+      </summary>
+      <div class="lesson">
+        <p>Разложим кадры по порядку. Зададим движение камеры и мимику героя, проверим анимацию в черновом качестве. Соберём финальные планы в 1080p и смонтируем их в ритме музыки.</p>
+        <p class="tools"><b>Инструменты</b>Seedance 2.5 и Elements для анимации. Для монтажа — Premiere Pro, DaVinci Resolve или CapCut.</p>
+      </div>
+    </details>
   </div>
+  <div class="mods advanced">
+    <h3 class="eyebrow"><span>05–07</span> Только продвинутый</h3>
+    <details class="mod">
+      <summary>
+        <span class="idx">05</span>
+        <span class="ttl"><span class="h3">История, голос и звук</span><span class="result">История из 4–6 планов со звуком · 15–30&nbsp;секунд</span></span>
+        <span class="plus" aria-hidden="true">+</span>
+      </summary>
+      <div class="lesson">
+        <p>В Cinema Studio пройдём от брифа до монтажа одной истории. Сохраним героя и локацию при смене ракурсов. Озвучим диалоги или закадровый текст, соединим голос с музыкой, шумами и атмосферой сцены.</p>
+        <p class="tools"><b>Инструменты</b>Cinema Studio, AI Director и Seedance 2.5 для сцен, ElevenLabs или Seed Audio для озвучки.</p>
+      </div>
+    </details>
+    <details class="mod">
+      <summary>
+        <span class="idx">06</span>
+        <span class="ttl"><span class="h3">Съёмка и AI-анимация</span><span class="result">Ролик, мультфильм или аниматик · 10–20&nbsp;секунд</span></span>
+        <span class="plus" aria-hidden="true">+</span>
+      </summary>
+      <div class="lesson">
+        <p>Снимем исходник на телефон, заменим объект и перенесём движение на персонажа. Разберём, как собрать аниматик — черновую 3D-версию сцены — и как озвучить мультфильм.</p>
+        <p class="tools"><b>Инструменты</b>Genjutsu (Object Swap и Motion Transfer), Edit Video и Katana. Для аниматика — Blender с Claude.</p>
+      </div>
+    </details>
+    <details class="mod">
+      <summary>
+        <span class="idx">07</span>
+        <span class="ttl"><span class="h3">Портфолио и продвижение</span><span class="result">Кейс для портфолио и план продвижения на 30&nbsp;дней</span></span>
+        <span class="plus" aria-hidden="true">+</span>
+      </summary>
+      <div class="lesson">
+        <p>Разберём финальные работы и выберем, какие 3–5 кейсов показать заказчику. Составим бриф, соберём пакеты услуг и рассчитаем стоимость ролика с учётом расходов на генерации.</p>
+        <p class="tools"><b>Инструменты</b>Claude или ChatGPT для контент-плана, раздел Usage в Higgsfield для расчёта расходов.</p>
+      </div>
+    </details>
+  </div>
+  <a class="course-link" href="#plans">Сравнить тарифы <span aria-hidden="true">↓</span></a>
 </div></section>
 
 <section class="sec"><div class="wrap">
@@ -813,13 +903,13 @@ dialog.en[open] [data-i]{animation:rise .55s var(--ease-out) backwards;animation
     <div class="how-imgs"><img src="assets/img/studio-bts.webp" alt="Занятие в студии" decoding="async"><img src="assets/img/class-screen.webp" alt="Разбор кадра на занятии" decoding="async"></div>
     <div>
       <ol class="steps">
-        <li><b>01</b><span>Урок по конкретному этапу пайплайна — около двух часов, живьём, с вопросами по ходу.</span></li>
-        <li><b>02</b><span>Рабочие материалы: промпты, схемы, пайплайны — сразу в работу.</span></li>
-        <li><b>03</b><span>Практическое задание: вы делаете свою часть проекта.</span></li>
-        <li><b>04</b><span>Мария лично разбирает вашу работу: что получилось, что переснять и почему.</span></li>
-        <li><b>05</b><span>Чат поддержки на всё время обучения: вопросы не копятся до следующего урока.</span></li>
+        <li><b>01</b><span>Встречаемся онлайн на 1,5–2 часа. Мария показывает каждый шаг на экране и отвечает на вопросы.</span></li>
+        <li><b>02</b><span>Получаете промпты и схемы, чтобы повторить приёмы на своём материале.</span></li>
+        <li><b>03</b><span>После каждого занятия сдаёте практическую работу в чат группы и на Яндекс Диск.</span></li>
+        <li><b>04</b><span>Мария лично разбирает вашу работу. Между встречами можно задать вопросы в чате.</span></li>
+        <li><b>05</b><span>На продвинутом курсе записи и материалы доступны ещё 3 месяца после финала.</span></li>
       </ol>
-      <p class="lede" style="margin-top:24px">Формат — практика. На каждом этапе вы создаёте часть своего AI-проекта, а не просто смотрите на инструменты. Записи уроков и конспект остаются у вас.</p>
+      <p class="lede">Финальный проект продвинутого курса — серия из 6–10 кадров, промпты и ролик со звуком. Для соцсетей подготовите обложку и вертикальную версию 9:16.</p>
     </div>
   </div>
 </div></section>
@@ -841,7 +931,7 @@ dialog.en[open] [data-i]{animation:rise .55s var(--ease-out) backwards;animation
   </div>
 </div></section>
 
-<section class="sec"><div class="wrap">
+<section class="sec" id="plans"><div class="wrap">
   <div class="sec-head">
     <div class="frame">КАДР 07</div>
     <div class="t"><h2 class="display h2">Форматы<br><span class="it">обучения</span></h2></div>
@@ -854,15 +944,14 @@ dialog.en[open] [data-i]{animation:rise .55s var(--ease-out) backwards;animation
       </div>
       <p class="disc"><b id="offer-basic">13 500 ₽</b><span>−10% по предзаписи до 25 декабря</span></p>
       <ul>
-        <li>4 онлайн-занятия за 2 недели</li>
-        <li>Модули 01–04</li>
-        <li>AI-препродакшн: идея, логика, пайплайн</li>
-        <li>Создание AI-изображений и аватаров</li>
-        <li>AI-анимация и работа с движением камеры</li>
-        <li>Монтаж и сборка ролика</li>
-        <li>Практическое задание и личный разбор по каждому блоку</li>
+        <li>Лекции 01–04 · 4 занятия за 2&nbsp;недели</li>
+        <li>Идея, персонаж и аватар по вашим фото</li>
+        <li>Серия кадров с одним героем, продуктом и локацией</li>
+        <li>Раскадровка, движение камеры и монтаж под музыку</li>
+        <li>Личный разбор каждого задания с Марией</li>
+        <li>Записи уроков, схемы и промпты</li>
       </ul>
-      <div class="res"><b>Результат:</b> один готовый AI-проект — фото и видео — для портфолио, понимание полного пайплайна и навык самостоятельно собрать AI-видео.</div>
+      <div class="res"><b>Результат</b> — серия из 5–6 кадров и первый AI-ролик длительностью от 15 секунд до минуты.</div>
       <div class="tier-cta"><button class="btn ghost" type="button" data-enroll="tier-basic" data-tier="basic" aria-label="Записаться на тариф «Базовый»">Записаться</button></div>
     </div>
     <div class="tier hi">
@@ -872,22 +961,19 @@ dialog.en[open] [data-i]{animation:rise .55s var(--ease-out) backwards;animation
       </div>
       <p class="disc"><b id="offer-advanced">21 600 ₽</b><span>−10% по предзаписи до 25 декабря</span></p>
       <ul>
-        <li>7 онлайн-занятий за 4 недели, включая итоговый созвон</li>
-        <li>Всё из базового пакета</li>
-        <li>Плюс модули 05–06: ещё два углублённых урока</li>
-        <li>Продвинутый пайплайн для сложных сцен</li>
-        <li>Motion Control</li>
-        <li>Автоматизация и работа с нодами</li>
-        <li>Больше инструментов под нестандартные задачи</li>
-        <li>Итоговый групповой созвон: продвижение себя как AI-креатора, ваши цели и задачи, обсуждение проектов группы</li>
-        <li style="color:var(--ember-text)">Среди всех участников продвинутого курса разыграем новогодний подарок.</li>
+        <li>Лекции 01–07 · 7 занятий за 4&nbsp;недели</li>
+        <li>Весь базовый курс и три дополнительные лекции</li>
+        <li>Режиссура в Cinema Studio, голос и звуковое оформление</li>
+        <li>Работа со своей съёмкой, аниматик и мультфильм</li>
+        <li>Разбор портфолио, пакеты услуг и расчёт цены для клиента</li>
+        <li style="color:var(--ember-text)">Новогодний розыгрыш подарка среди всех участников продвинутого курса</li>
       </ul>
-      <div class="res"><b>Результат:</b> 2–3 готовых проекта в портфолио и умение управлять AI, а не просто генерировать.</div>
+      <div class="res"><b>Результат</b> — 2–3 готовых проекта, оформленный кейс для портфолио и план продвижения на 30 дней.</div>
       <div class="tier-cta"><button class="btn" type="button" data-enroll="tier-advanced" data-tier="advanced" aria-label="Записаться на тариф «Продвинутый»">Записаться</button></div>
     </div>
   </div>
   <div class="pay">
-    <div><h4>Расписание</h4><p>Старт 18 января. Встречаемся онлайн дважды в неделю примерно на два часа.</p></div>
+    <div><h4>Расписание</h4><p>Старт 18 января. Встречаемся онлайн дважды в неделю на 1,5–2 часа.</p></div>
     <div><h4>Запись с 25 декабря</h4><p id="terms">Оставьте заявку до 25 декабря, чтобы получить скидку 10% на любой тариф при записи.</p></div>
     <div><h4>Документы</h4><p>Всё обучение сопровождается официальным договором.</p></div>
   </div>
@@ -944,7 +1030,7 @@ dialog.en[open] [data-i]{animation:rise .55s var(--ease-out) backwards;animation
           <ul class="en-points">
             <li>Онлайн, в группе · 4 или 7 занятий</li>
             <li>Каждое задание разбирает Мария лично</li>
-            <li>Записи уроков и конспект остаются у вас</li>
+            <li>Записи занятий, схемы и промпты</li>
           </ul>
         </div>
       </div>
@@ -1081,7 +1167,7 @@ dialog.en[open] [data-i]{animation:rise .55s var(--ease-out) backwards;animation
   try {
     var btKey='savage.ai.direct.v1'
     if (directRef) sessionStorage.setItem(btKey,JSON.stringify({token:directRef[1],until:Date.now()+86400000}))
-    else if (!location.hash || location.hash==='#enroll') {
+    else if (['','#enroll','#program','#plans'].indexOf(location.hash)!==-1) {
       var saved=JSON.parse(sessionStorage.getItem(btKey)||'null')
       if(saved && saved.until>Date.now() && /^[A-Za-z0-9_-]{64}$/.test(saved.token)) directRef=['',saved.token]
       else sessionStorage.removeItem(btKey)
@@ -1098,7 +1184,7 @@ dialog.en[open] [data-i]{animation:rise .55s var(--ease-out) backwards;animation
     telegram:'https://t.me/mariseven',
     consentRev:'2026-11-17' /* менять при каждой правке текста согласия или галочек */
   }
-  var TIERS={basic:'Базовый (4 занятия)',advanced:'Продвинутый (7 занятий с итоговым созвоном)',undecided:'Пока не выбран'}
+  var TIERS={basic:'Базовый (4 занятия)',advanced:'Продвинутый (7 занятий)',undecided:'Пока не выбран'}
   var SOURCES={
     hero:'большой блок в шапке',topbar:'кнопка в верхней полосе',strip:'полоса под шапкой',
     'tier-basic':'карточка «Базовый»','tier-advanced':'карточка «Продвинутый»',

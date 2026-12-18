@@ -50,7 +50,7 @@ interface MailRow {
 
 const TIER_LABELS: Record<AiCourseTier, string> = {
   basic: 'Базовый (4 занятия)',
-  advanced: 'Продвинутый (6 занятий)',
+  advanced: 'Продвинутый (7 занятий)',
   undecided: 'Пока не выбран',
 }
 

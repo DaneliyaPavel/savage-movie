@@ -107,7 +107,7 @@ describe('buildAiCourseMail', () => {
     for (const part of [
       'Анна Тестова',
       'https://t.me/anna_test',
-      'Продвинутый (6 занятий)',
+      'Продвинутый (7 занятий)',
       'Карточка тарифа «Продвинутый»',
       'utm_source=instagram, utm_campaign=oct',
       'instagram.com',
@@ -117,7 +117,7 @@ describe('buildAiCourseMail', () => {
     ]) {
       expect(mail.html, part).toContain(part)
     }
-    expect(mail.text).toContain('Тариф: Продвинутый (6 занятий)')
+    expect(mail.text).toContain('Тариф: Продвинутый (7 занятий)')
     expect(mail.text).toContain('Telegram: @anna_test · удобнее всего')
     expect(mail.text).toContain('Согласие на анонсы: Да, можно присылать анонсы и новости')
     expect(mail.text).toContain('ID заявки: AI-261001-1750-I000')
