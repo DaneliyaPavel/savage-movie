@@ -356,6 +356,32 @@ describe('POST /api/contact — SMTP и реле Telegram', () => {
       },
     }
 
+    it('отправляет контакты через единую очередь курса без второго сообщения в Telegram', async () => {
+      configureSmtp()
+      vi.stubEnv('BYTURN_COURSE_DELIVERY', 'on')
+      vi.stubEnv('BYTURN_REGISTRATION_URL', 'https://fixture.test/v1/course-registration')
+      vi.stubEnv('BYTURN_REGISTRATION_KEY', 'a'.repeat(64))
+      vi.stubEnv('TELEGRAM_CHAT_ID', 'group')
+      vi.stubEnv('TELEGRAM_BOT_TOKEN', 'fixture')
+      const send = vi.fn().mockResolvedValue(new Response(null, { status: 204 }))
+      vi.stubGlobal('fetch', send)
+      try {
+        const { POST } = await loadRoute()
+        const base = { ...aiSubmission, telegram: '@example_bot' }
+        expect((await POST(makeRequest({ ...base, instagram: 'bad..handle' }))).status).toBe(400)
+        expect((await POST(makeRequest({ ...base, instagram: '@Example.ig' }))).status).toBe(200)
+        expect(send).toHaveBeenCalledTimes(1)
+        expect(JSON.parse(send.mock.calls[0][1].body)).toMatchObject({
+          telegram: '@example_bot',
+          instagram: 'example.ig',
+          notified: false,
+        })
+        expect(sendSmtpMail.mock.calls[0][0].text).toContain('@example.ig')
+      } finally {
+        vi.unstubAllGlobals()
+        vi.unstubAllEnvs()
+      }
+    })
     it('после доставки передаёт только номер из письма, метку, тариф и время', async () => {
       configureSmtp()
       const send = vi
