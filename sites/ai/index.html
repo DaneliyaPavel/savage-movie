@@ -1323,10 +1323,40 @@ dialog.en[open] [data-i]{animation:rise .55s var(--ease-out) backwards;animation
       : price(tier)+(tier==='advanced'?' · 7 занятий за 4 недели':' · 4 занятия за 2 недели')
   }
   var opening=Date.parse('2026-12-25T00:00:00+03:00')
+  var closing=Date.parse('2027-01-16T00:00:00+03:00')
+  var closed=false
+  var boundaryTimer
+  function closeEnrollment(){
+    closed=true
+    clearTimeout(boundaryTimer)
+    document.querySelectorAll('.disc,[data-enroll],.enroll-note,#stickybar').forEach(function(el){el.style.display='none'})
+    $('enroll-h').textContent='Запись закрыта'
+    document.querySelector('.enroll-sub').textContent='Приём заявок в январскую группу завершён.'
+    document.querySelector('.disc-i').textContent='Запись закрыта'
+    $('terms').previousElementSibling.textContent='Запись закрыта'
+    $('terms').textContent='Приём заявок завершился 15 января.'
+    document.querySelector('.final-in .eyebrow').textContent='Запись закрыта'
+    document.querySelector('.final-in .lede').textContent='Следите за новостями курса в Instagram.'
+    $('en-title').textContent='Запись закрыта'
+    $('en-lede').textContent='Приём заявок в январскую группу завершён.'
+    form.style.display='none'
+    if(dlg.open && form.contains(document.activeElement)){
+      $('en-title').tabIndex=-1
+      $('en-title').focus()
+    }
+  }
   function checkDates(){
-    if(openEnrollment || Date.now()<opening) return
+    if(closed) return
+    var now=Date.now()
+    if(now>=closing){closeEnrollment();return}
+    clearTimeout(boundaryTimer)
+    boundaryTimer=setTimeout(checkDates,Math.min(2147483647,(now<opening?opening:closing)-now))
+
+    if(openEnrollment || now<opening) return
     openEnrollment=true
     document.querySelectorAll('.disc').forEach(function(el){el.style.display='none'})
+    document.querySelector('.final-in .eyebrow').textContent='Запись на курс'
+    document.querySelector('.final-in .lede').textContent='Начинаем 18 января. Заявки принимаем по 15 января включительно.'
     $('enroll-h').textContent='Запись на курс'
     document.querySelector('.enroll-sub').textContent='Начинаем 18 января. Оставьте заявку, и Мария напишет вам в Telegram.'
     $('terms').textContent='Если вы оставили заявку до 25 декабря, ваша скидка 10% сохранится.'
@@ -1339,8 +1369,7 @@ dialog.en[open] [data-i]{animation:rise .55s var(--ease-out) backwards;animation
     updatePrice()
   }
   checkDates()
-  var untilOpening=opening-Date.now()
-  if(untilOpening>0 && untilOpening<2147483647) setTimeout(checkDates,untilOpening)
+  window.addEventListener('pageshow',checkDates)
   document.addEventListener('visibilitychange',checkDates)
   form.addEventListener('change',updatePrice)
   updatePrice()
@@ -1373,7 +1402,7 @@ dialog.en[open] [data-i]{animation:rise .55s var(--ease-out) backwards;animation
     if(sb>0) document.body.style.paddingRight=sb+'px'
     dlg.showModal()
     shownAt=Date.now()
-    if(!formView.hidden&&window.matchMedia('(hover:hover) and (pointer:fine)').matches) nameEl.focus({preventScroll:true})
+    if(!closed&&!formView.hidden&&window.matchMedia('(hover:hover) and (pointer:fine)').matches) nameEl.focus({preventScroll:true})
   }
   function closeDlg(){
     if(!dlg.open||dlg.classList.contains('is-closing')) return
@@ -1479,7 +1508,7 @@ dialog.en[open] [data-i]{animation:rise .55s var(--ease-out) backwards;animation
   form.addEventListener('submit',function(e){
     e.preventDefault()
     checkDates()
-    if(sending) return
+    if(closed||sending) return
     tried=true;alertEl.hidden=true
     var v=validate()
     if(v.bad.length){v.bad[0].focus();return}
@@ -1520,7 +1549,7 @@ dialog.en[open] [data-i]{animation:rise .55s var(--ease-out) backwards;animation
     }).then(function(r){
       return r.json().catch(function(){return {}}).then(function(j){return {ok:r.ok&&j&&j.success===true,status:r.status}})
     }).then(function(res){
-      if(res.ok){directRef=null;try{sessionStorage.removeItem(btKey)}catch(_){}showDone(v.contact)}else showError(res.status)
+      if(res.ok){directRef=null;try{sessionStorage.removeItem(btKey)}catch(_){}showDone(v.contact)}else if(res.status===410)closeEnrollment();else showError(res.status)
     }).catch(function(){
       showError(0)
     }).then(function(){

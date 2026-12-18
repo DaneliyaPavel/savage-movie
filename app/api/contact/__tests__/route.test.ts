@@ -342,6 +342,13 @@ describe('POST /api/contact — SMTP и реле Telegram', () => {
     expect(response.status).toBe(500)
   })
   describe('предзапись на AI-курс (source: ai-course)', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date('2026-12-20T12:00:00+03:00'))
+      return () => {
+        vi.useRealTimers()
+      }
+    })
     const aiSubmission = {
       name: 'Анна Тестова',
       email: 'Anna@Mail.RU',
@@ -356,6 +363,46 @@ describe('POST /api/contact — SMTP и реле Telegram', () => {
       },
     }
 
+    it.each([
+      ['2026-12-24T23:59:59.999+03:00', 'ПРЕДЗАПИСЬ', '261224-2359'],
+      ['2026-12-25T00:00:00+03:00', 'ЗАПИСЬ', '261225-0000'],
+      ['2027-01-15T23:59:59.999+03:00', 'ЗАПИСЬ', '270115-2359'],
+    ])('учитывает серверное время %s', async (at, stage, minute) => {
+      configureSmtp()
+      vi.setSystemTime(new Date(at))
+      const { POST } = await loadRoute()
+      const response = await POST(makeRequest(aiSubmission))
+      expect(response.status).toBe(200)
+      const mail = sendSmtpMail.mock.calls[0][0]
+      expect(mail.subject).toBe(stage + ' НА КУРС - Анна Тестова')
+      expect(mail.text).toContain('AI-' + minute)
+    })
+    it('закрывает набор в полночь по Москве до любых отправок и сохраняет остальные формы', async () => {
+      configureSmtp()
+      vi.setSystemTime(new Date('2027-01-15T21:00:00Z'))
+      const { POST } = await loadRoute()
+      const external = vi.fn()
+      vi.stubGlobal('fetch', external)
+      try {
+        const response = await POST(
+          makeRequest({ ...aiSubmission, lead: { ...aiSubmission.lead, stage: 'preregistration' } })
+        )
+        expect(response.status).toBe(410)
+        expect(await response.json()).toMatchObject({ code: 'enrollment_closed' })
+        expect(sendSmtpMail).not.toHaveBeenCalled()
+        expect(sendEmail).not.toHaveBeenCalled()
+        expect(external).not.toHaveBeenCalled()
+      } finally {
+        vi.unstubAllGlobals()
+      }
+      expect(
+        (
+          await POST(
+            makeRequest({ name: 'Тест студии', email: 'form@example.org', message: 'Запрос' })
+          )
+        ).status
+      ).toBe(200)
+    })
     it('отправляет контакты через единую очередь курса без второго сообщения в Telegram', async () => {
       configureSmtp()
       vi.stubEnv('BYTURN_COURSE_DELIVERY', 'on')
