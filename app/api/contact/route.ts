@@ -183,28 +183,31 @@ function courseCard(
     .replace(/\s+/gu, ' ')
     .trim()
   const buttons: { text: string; url: string }[] = []
-  function contact(nick: string | undefined, text: string, url: string) {
-    if (!nick) return '<i>не указан</i>'
-    buttons.push({ text, url })
-    return `<a href="${url}">@${nick} ↗</a>`
+  const contacts: string[] = []
+  function contact(channel: string, nick: string, url: string, action: string) {
+    contacts.push(`${channel}  <a href="${url}">@${nick}</a>`)
+    buttons.push({ text: telegram && instagram ? channel : action, url })
+  }
+  if (telegram) contact('Telegram', telegram, `https://t.me/${telegram}`, 'Написать в Telegram')
+  if (instagram) {
+    contact('Instagram', instagram, `https://www.instagram.com/${instagram}/`, 'Открыть Instagram')
   }
   const tier = {
     basic: 'Тариф «Базовый»',
     advanced: 'Тариф «Продвинутый»',
-    undecided: '<i>Тариф пока не выбран</i>',
+    undecided: 'Тариф не выбран',
   }[lead.tier]
   const text = [
-    isEarly(receivedAt) ? '🎬 <b>Предзапись</b> · AI-видео' : '🎓 <b>Запись на курс</b> · AI-видео',
-    '<blockquote><b>' + escapeTelegram(name) + '</b>',
-    tier + '</blockquote>',
+    isEarly(receivedAt) ? '🎬 Предзапись · AI-видео' : '🎓 Запись · AI-видео',
     '',
-    'Telegram · ' + contact(telegram, 'Чат', `https://t.me/${telegram}`),
-    'Instagram · ' + contact(instagram, 'Instagram', `https://www.instagram.com/${instagram}/`),
+    '<b>' + escapeTelegram(name) + '</b>',
+    tier,
+    ...(contacts.length ? contacts : ['Контакты не указаны']),
     '',
-    'Обработка данных · да',
-    'Новости и анонсы · ' + (lead.announcements ? 'да' : '<b>нет</b>'),
+    '✓ Обработка данных',
+    lead.announcements ? '✓ Новости и анонсы' : '<b>Без рассылки</b>',
     '',
-    `<i>${courseCardTime(receivedAt)}</i>`,
+    courseCardTime(receivedAt),
   ].join('\n')
   return { text, buttons }
 }
