@@ -364,8 +364,8 @@ describe('POST /api/contact — SMTP и реле Telegram', () => {
     }
 
     it.each([
-      ['2026-12-24', '🎬 <b>Предзапись</b>', false],
-      ['2026-12-25', '🎓 <b>Запись на курс</b>', true],
+      ['2026-12-24', '🎬 Предзапись', false],
+      ['2026-12-25', '🎓 Запись', true],
     ] as const)('краткая карточка Telegram %s', async (day, stage, news) => {
       configureSmtp()
       vi.setSystemTime(new Date(day + 'T00:00:00+03:00'))
@@ -392,31 +392,36 @@ describe('POST /api/contact — SMTP и реле Telegram', () => {
           reply_markup: {
             inline_keyboard: [
               [
-                { text: 'Чат', url: 'https://t.me/example_bot' },
+                { text: 'Telegram', url: 'https://t.me/example_bot' },
                 { text: 'Instagram', url: 'https://www.instagram.com/example.ig/' },
               ],
             ],
           },
         })
         expect(payload.text).toBe(`${stage} · AI-видео
-<blockquote><b>Анна Тестова</b>
-Тариф «Продвинутый»</blockquote>
 
-Telegram · <a href="https://t.me/example_bot">@example_bot ↗</a>
-Instagram · <a href="https://www.instagram.com/example.ig/">@example.ig ↗</a>
+<b>Анна Тестова</b>
+Тариф «Продвинутый»
 
-Обработка данных · да
-Новости и анонсы · ${news ? 'да' : '<b>нет</b>'}
+✈️ Telegram  <a href="https://t.me/example_bot">@example_bot</a>
+📸 Instagram  <a href="https://www.instagram.com/example.ig/">@example.ig</a>
 
-<i>${Number(day.slice(-2))} декабря 2026 · 00:00 МСК</i>`)
+✓ Обработка данных
+${news ? '✓ Новости и анонсы' : '<b>Без рассылки</b>'}
+
+${day.slice(-2)}.12.2026 · 00:00 МСК`)
       } finally {
         vi.unstubAllGlobals()
       }
     })
 
     it.each([
-      ['https://t.me/example_user', '', [{ text: 'Чат', url: 'https://t.me/example_user' }]],
-      ['', 'only.ig', [{ text: 'Instagram', url: 'https://www.instagram.com/only.ig/' }]],
+      [
+        'https://t.me/example_user',
+        '',
+        [{ text: 'Написать в Telegram', url: 'https://t.me/example_user' }],
+      ],
+      ['', 'only.ig', [{ text: 'Открыть Instagram', url: 'https://www.instagram.com/only.ig/' }]],
       ['', '', []],
     ] as const)(
       'показывает действия только для указанных контактов %s %s',
@@ -444,8 +449,22 @@ Instagram · <a href="https://www.instagram.com/example.ig/">@example.ig ↗</a>
           expect(
             Array.from((payload.text as string).matchAll(/href="([^"]+)"/g), m => m[1])
           ).toEqual(buttons.map(b => b.url))
-          expect(payload.text).toContain('Тариф пока не выбран')
-          expect(payload.text).toContain('не указан')
+          const contact = telegram
+            ? '✈️ Telegram  <a href="https://t.me/example_user">@example_user</a>'
+            : instagram
+              ? '📸 Instagram  <a href="https://www.instagram.com/only.ig/">@only.ig</a>'
+              : 'Контакты не указаны'
+          expect(payload.text).toBe(`🎬 Предзапись · AI-видео
+
+<b>Анна Тестова</b>
+Тариф не выбран
+
+${contact}
+
+✓ Обработка данных
+<b>Без рассылки</b>
+
+20.12.2026 · 12:00 МСК`)
         } finally {
           vi.unstubAllGlobals()
         }

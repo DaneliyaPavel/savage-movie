@@ -196,13 +196,8 @@ function mskParts(date: Date) {
 
 /** Время по Москве, как его читает менеджер */
 export function courseCardTime(date: Date) {
-  const { yy, hh, mi } = mskParts(date)
-  const day = date.toLocaleDateString('ru-RU', {
-    timeZone: 'Europe/Moscow',
-    day: 'numeric',
-    month: 'long',
-  })
-  return `${day} 20${yy} · ${hh}:${mi} МСК`
+  const { yy, mm, dd, hh, mi } = mskParts(date)
+  return `${dd}.${mm}.20${yy} · ${hh}:${mi} МСК`
 }
 
 export function formatMsk(date: Date): string {
