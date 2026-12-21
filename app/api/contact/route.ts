@@ -185,7 +185,8 @@ function courseCard(
   const buttons: { text: string; url: string }[] = []
   const contacts: string[] = []
   function contact(channel: string, nick: string, url: string, action: string) {
-    contacts.push(`${channel}  <a href="${url}">@${nick}</a>`)
+    const icon = channel === 'Telegram' ? '✈️' : '📸'
+    contacts.push(`${icon} ${channel}  <a href="${url}">@${nick}</a>`)
     buttons.push({ text: telegram && instagram ? channel : action, url })
   }
   if (telegram) contact('Telegram', telegram, `https://t.me/${telegram}`, 'Написать в Telegram')
@@ -202,6 +203,7 @@ function courseCard(
     '',
     '<b>' + escapeTelegram(name) + '</b>',
     tier,
+    '',
     ...(contacts.length ? contacts : ['Контакты не указаны']),
     '',
     '✓ Обработка данных',

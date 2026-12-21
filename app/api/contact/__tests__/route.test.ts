@@ -402,8 +402,9 @@ describe('POST /api/contact — SMTP и реле Telegram', () => {
 
 <b>Анна Тестова</b>
 Тариф «Продвинутый»
-Telegram  <a href="https://t.me/example_bot">@example_bot</a>
-Instagram  <a href="https://www.instagram.com/example.ig/">@example.ig</a>
+
+✈️ Telegram  <a href="https://t.me/example_bot">@example_bot</a>
+📸 Instagram  <a href="https://www.instagram.com/example.ig/">@example.ig</a>
 
 ✓ Обработка данных
 ${news ? '✓ Новости и анонсы' : '<b>Без рассылки</b>'}
@@ -449,14 +450,15 @@ ${day.slice(-2)}.12.2026 · 00:00 МСК`)
             Array.from((payload.text as string).matchAll(/href="([^"]+)"/g), m => m[1])
           ).toEqual(buttons.map(b => b.url))
           const contact = telegram
-            ? 'Telegram  <a href="https://t.me/example_user">@example_user</a>'
+            ? '✈️ Telegram  <a href="https://t.me/example_user">@example_user</a>'
             : instagram
-              ? 'Instagram  <a href="https://www.instagram.com/only.ig/">@only.ig</a>'
+              ? '📸 Instagram  <a href="https://www.instagram.com/only.ig/">@only.ig</a>'
               : 'Контакты не указаны'
           expect(payload.text).toBe(`🎬 Предзапись · AI-видео
 
 <b>Анна Тестова</b>
 Тариф не выбран
+
 ${contact}
 
 ✓ Обработка данных
