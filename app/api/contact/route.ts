@@ -176,29 +176,37 @@ function courseCard(
   instagram: string,
   receivedAt: Date
 ) {
-  const nick = (s: string | null) =>
-    s ? '<code>@' + escapeTelegram(s.replace(/^@/, '')) + '</code>' : 'не указан'
+  // POST has already normalized and validated both usernames.
+  const telegram = data.telegram?.replace(/^@/, '')
   const name = data.name
     .replace(/[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069]/gu, ' ')
     .replace(/\s+/gu, ' ')
     .trim()
-  return [
-    isEarly(receivedAt) ? '<b>📝 Предзапись на курс</b>' : '<b>📚 Запись на курс</b>',
+  const buttons: { text: string; url: string }[] = []
+  function contact(nick: string | undefined, text: string, url: string) {
+    if (!nick) return '<i>не указан</i>'
+    buttons.push({ text, url })
+    return `<a href="${url}">@${nick} ↗</a>`
+  }
+  const tier = {
+    basic: 'Тариф «Базовый»',
+    advanced: 'Тариф «Продвинутый»',
+    undecided: '<i>Тариф пока не выбран</i>',
+  }[lead.tier]
+  const text = [
+    isEarly(receivedAt) ? '🎬 <b>Предзапись</b> · AI-видео' : '🎓 <b>Запись на курс</b> · AI-видео',
+    '<blockquote><b>' + escapeTelegram(name) + '</b>',
+    tier + '</blockquote>',
     '',
-    '<b>' + escapeTelegram(name) + '</b>',
-    { basic: 'Тариф · Базовый', advanced: 'Тариф · Продвинутый', undecided: 'Тариф не выбран' }[
-      lead.tier
-    ],
+    'Telegram · ' + contact(telegram, 'Чат', `https://t.me/${telegram}`),
+    'Instagram · ' + contact(instagram, 'Instagram', `https://www.instagram.com/${instagram}/`),
     '',
-    'Telegram · ' + nick(data.telegram),
-    'Instagram · ' + nick(instagram),
-    '',
-    '<b>Согласия</b>',
     'Обработка данных · да',
-    'Новости и анонсы · ' + (lead.announcements ? 'да' : 'нет'),
+    'Новости и анонсы · ' + (lead.announcements ? 'да' : '<b>нет</b>'),
     '',
     `<i>${courseCardTime(receivedAt)}</i>`,
   ].join('\n')
+  return { text, buttons }
 }
 
 function buildTelegramMessage(data: ContactSubmission): string {
@@ -398,13 +406,13 @@ export async function POST(request: NextRequest) {
       deliveries.push({ channel: 'byturn', promise: accepted })
     }
     if (!centralized && isTelegramConfigured()) {
+      const card =
+        aiLead.kind === 'ok' && 'leadId' in mail
+          ? courseCard(submission, aiLead.lead, instagram, receivedAt)
+          : null
       deliveries.push({
         channel: 'telegram',
-        promise: sendTelegramMessage(
-          aiLead.kind === 'ok' && 'leadId' in mail
-            ? courseCard(submission, aiLead.lead, instagram, receivedAt)
-            : buildTelegramMessage(submission)
-        ),
+        promise: sendTelegramMessage(card?.text ?? buildTelegramMessage(submission), card?.buttons),
       })
     }
 
