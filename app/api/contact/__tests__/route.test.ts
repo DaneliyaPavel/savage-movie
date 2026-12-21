@@ -364,8 +364,8 @@ describe('POST /api/contact — SMTP и реле Telegram', () => {
     }
 
     it.each([
-      ['2026-12-24', '📝 Предзапись', false],
-      ['2026-12-25', '📚 Запись', true],
+      ['2026-12-24', '🎬 <b>Предзапись</b>', false],
+      ['2026-12-25', '🎓 <b>Запись на курс</b>', true],
     ] as const)('краткая карточка Telegram %s', async (day, stage, news) => {
       configureSmtp()
       vi.setSystemTime(new Date(day + 'T00:00:00+03:00'))
@@ -384,23 +384,73 @@ describe('POST /api/contact — SMTP и реле Telegram', () => {
           })
         )
         expect(response.status).toBe(200)
-        expect(JSON.parse(send.mock.calls[0][1].body).text).toBe(`<b>${stage} на курс</b>
+        const payload = JSON.parse(send.mock.calls[0][1].body)
+        expect(payload).toMatchObject({
+          chat_id: 'group',
+          parse_mode: 'HTML',
+          disable_web_page_preview: true,
+          reply_markup: {
+            inline_keyboard: [
+              [
+                { text: 'Чат', url: 'https://t.me/example_bot' },
+                { text: 'Instagram', url: 'https://www.instagram.com/example.ig/' },
+              ],
+            ],
+          },
+        })
+        expect(payload.text).toBe(`${stage} · AI-видео
+<blockquote><b>Анна Тестова</b>
+Тариф «Продвинутый»</blockquote>
 
-<b>Анна Тестова</b>
-Тариф · Продвинутый
+Telegram · <a href="https://t.me/example_bot">@example_bot ↗</a>
+Instagram · <a href="https://www.instagram.com/example.ig/">@example.ig ↗</a>
 
-Telegram · <code>@example_bot</code>
-Instagram · <code>@example.ig</code>
-
-<b>Согласия</b>
 Обработка данных · да
-Новости и анонсы · ${news ? 'да' : 'нет'}
+Новости и анонсы · ${news ? 'да' : '<b>нет</b>'}
 
-<i>${day.split('-').reverse().join('.')} · 00:00 МСК</i>`)
+<i>${Number(day.slice(-2))} декабря 2026 · 00:00 МСК</i>`)
       } finally {
         vi.unstubAllGlobals()
       }
     })
+
+    it.each([
+      ['https://t.me/example_user', '', [{ text: 'Чат', url: 'https://t.me/example_user' }]],
+      ['', 'only.ig', [{ text: 'Instagram', url: 'https://www.instagram.com/only.ig/' }]],
+      ['', '', []],
+    ] as const)(
+      'показывает действия только для указанных контактов %s %s',
+      async (telegram, instagram, buttons) => {
+        configureSmtp()
+        vi.stubEnv('TELEGRAM_CHAT_ID', 'group')
+        vi.stubEnv('TELEGRAM_BOT_TOKEN', 'fixture')
+        const send = vi.fn().mockResolvedValue({ ok: true })
+        vi.stubGlobal('fetch', send)
+        try {
+          const { POST } = await loadRoute()
+          const response = await POST(
+            makeRequest({
+              ...aiSubmission,
+              telegram,
+              instagram,
+              lead: { ...aiSubmission.lead, tier: 'undecided' },
+            })
+          )
+          expect(response.status).toBe(200)
+          const payload = JSON.parse(send.mock.calls[0][1].body)
+          expect(payload.reply_markup).toEqual(
+            buttons.length ? { inline_keyboard: [buttons] } : undefined
+          )
+          expect(
+            Array.from((payload.text as string).matchAll(/href="([^"]+)"/g), m => m[1])
+          ).toEqual(buttons.map(b => b.url))
+          expect(payload.text).toContain('Тариф пока не выбран')
+          expect(payload.text).toContain('не указан')
+        } finally {
+          vi.unstubAllGlobals()
+        }
+      }
+    )
 
     it.each([
       ['2026-12-24T23:59:59.999+03:00', 'ПРЕДЗАПИСЬ', '261224-2359'],

@@ -33,7 +33,10 @@ export function escapeTelegram(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
 
-export async function sendTelegramMessage(text: string): Promise<void> {
+export async function sendTelegramMessage(
+  text: string,
+  buttons?: { text: string; url: string }[]
+): Promise<void> {
   const url = `${TELEGRAM_API_BASE}/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`
 
   const response = await fetch(url, {
@@ -43,6 +46,8 @@ export async function sendTelegramMessage(text: string): Promise<void> {
       chat_id: process.env.TELEGRAM_CHAT_ID,
       text,
       parse_mode: 'HTML',
+      ...(buttons ? { disable_web_page_preview: true } : {}),
+      ...(buttons?.length ? { reply_markup: { inline_keyboard: [buttons] } } : {}),
     }),
     signal: AbortSignal.timeout(TELEGRAM_TIMEOUT_MS),
   })
