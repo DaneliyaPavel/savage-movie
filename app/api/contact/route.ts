@@ -334,7 +334,7 @@ export async function POST(request: NextRequest) {
       aiLead.kind === 'ok' && typeof body.instagram === 'string'
         ? body.instagram.trim().toLowerCase().replace(/^@/, '')
         : ''
-    if (instagram && !/^(?!\.)(?!.*\.\.)(?!.*\.$)[a-z0-9_.]{1,30}$/.test(instagram))
+    if ((centralized || instagram) && !/^(?!\.)(?!.*\.\.)(?!.*\.$)[a-z0-9_.]{1,30}$/.test(instagram))
       return NextResponse.json({ error: 'Проверьте Instagram' }, { status: 400 })
     if (centralized && (aiLead.kind !== 'ok' || !submission.telegram))
       return NextResponse.json({ error: 'Проверьте заявку и Telegram' }, { status: 400 })
