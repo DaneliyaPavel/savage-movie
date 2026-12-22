@@ -511,6 +511,28 @@ ${contact}
         ).status
       ).toBe(200)
     })
+    it.each([undefined, null, '', '  ', '@', 123])(
+      'отклоняет заявку без ника Instagram (%s) до отправки письма и уведомлений',
+      async (instagram) => {
+        configureSmtp()
+        vi.stubEnv('BYTURN_COURSE_DELIVERY', 'on')
+        const send = vi.fn()
+        vi.stubGlobal('fetch', send)
+        try {
+          const { POST } = await loadRoute()
+          const res = await POST(makeRequest({ ...aiSubmission, telegram: '@example_bot', instagram }))
+          expect(res.status).toBe(400)
+          expect(await res.json()).toEqual({ error: 'Проверьте Instagram' })
+          expect(sendSmtpMail).not.toHaveBeenCalled()
+          expect(sendEmail).not.toHaveBeenCalled()
+          expect(send).not.toHaveBeenCalled()
+        } finally {
+          vi.unstubAllGlobals()
+          vi.unstubAllEnvs()
+        }
+      }
+    )
+
     it('отправляет контакты через единую очередь курса без второго сообщения в Telegram', async () => {
       configureSmtp()
       vi.stubEnv('BYTURN_COURSE_DELIVERY', 'on')

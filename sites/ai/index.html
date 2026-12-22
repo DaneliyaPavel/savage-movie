@@ -1085,8 +1085,8 @@ dialog.en[open] [data-i]{animation:rise .55s var(--ease-out) backwards;animation
           </div>
 
           <div class="en-row" data-i="4" style="--i:4">
-            <label class="en-lbl" for="en-instagram">Instagram, если писали нам (необязательно)</label>
-            <input class="en-in" id="en-instagram" name="instagram" type="text" maxlength="120" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="@username или ссылка на профиль" aria-describedby="en-instagram-err">
+            <label class="en-lbl" for="en-instagram">Ник в Instagram</label>
+            <input class="en-in" id="en-instagram" name="instagram" type="text" maxlength="120" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="@username или ссылка на профиль" aria-describedby="en-instagram-err" required>
             <p class="en-err" id="en-instagram-err" aria-live="polite"></p>
           </div>
 
@@ -1234,6 +1234,7 @@ dialog.en[open] [data-i]{animation:rise .55s var(--ease-out) backwards;animation
 
   var form=$('en-form'), nameEl=$('en-name'), contactEl=$('en-contact')
   var igEl=$('en-instagram'), igErr=$('en-instagram-err')
+  var igError='Укажите ник или ссылку на профиль Instagram'
   function instagram(value){
     var raw=value.trim().replace(/^(?:https?:\/\/)?(?:www\.)?instagram\.com\//i,'').replace(/[?#].*$/,'').replace(/\/$/,'').replace(/^@/,'')
     return /^(?!\.)(?!.*\.\.)[a-zA-Z0-9_.]{1,30}$/.test(raw)&&!raw.endsWith('.') ? raw.toLowerCase() : ''
@@ -1273,15 +1274,16 @@ dialog.en[open] [data-i]{animation:rise .55s var(--ease-out) backwards;animation
     var bad=[], name=cleanName(nameEl.value), contact=normTg(contactEl.value)
     clrErr(nameEl,nameErr);clrErr(contactEl,contactErr);clrErr(igEl,igErr);clrConsent()
     if(!fullName(name)){setErr(nameEl,nameErr,nameError);bad.push(nameEl)}
-    if(igEl.value.trim()&&!instagram(igEl.value)){setErr(igEl,igErr,'Укажите ник или ссылку на профиль Instagram');bad.push(igEl)}
     if(!contact){setErr(contactEl,contactErr,tgError);bad.push(contactEl)}
+    var ig=instagram(igEl.value)
+    if(!ig){setErr(igEl,igErr,igError);bad.push(igEl)}
     if(!consentEl.checked){
       consentWrap.classList.add('bad')
       consentErr.textContent='Нужно согласие на обработку данных: без него мы не сможем с вами связаться'
       consentEl.setAttribute('aria-invalid','true')
       bad.push(consentEl)
     }
-    return {bad:bad,name:name,contact:contact}
+    return {bad:bad,name:name,contact:contact,instagram:ig}
   }
 
   contactEl.addEventListener('input',function(){
@@ -1309,6 +1311,7 @@ dialog.en[open] [data-i]{animation:rise .55s var(--ease-out) backwards;animation
     if(!tried||sending) return
     if(e.target===nameEl&&!fullName(cleanName(nameEl.value))) setErr(nameEl,nameErr,nameError)
     if(e.target===contactEl&&!normTg(contactEl.value)) setErr(contactEl,contactErr,tgError)
+    if(e.target===igEl&&!instagram(igEl.value)) setErr(igEl,igErr,igError)
   })
 
   var openEnrollment=false
@@ -1536,7 +1539,7 @@ dialog.en[open] [data-i]{animation:rise .55s var(--ease-out) backwards;animation
     }
     if(directRef) payload.directRef=directRef[1]
     payload.telegram=v.contact
-    if(igEl.value.trim()) payload.instagram=instagram(igEl.value)
+    payload.instagram=v.instagram
 
     setBusy(true)
     var ctl=typeof AbortController==='function'?new AbortController():null
